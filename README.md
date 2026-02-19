@@ -55,17 +55,31 @@ You will notice that full CRUD operations (Update, Delete, GetById) for auxiliar
 1.  **Clone the repository:**
     ```bash
     git clone https://github.com/Wesley00s/Info_Cash_Elasticsearch.git
-    cd info-cash-elasticsearch
+    cd Info_Cash_Elasticsearch
     ```
 
-2.  **Start the infrastructure:**
+2.  **Environment Setup:**
+    Create the `.env` file based on the example provided. This is crucial for database and container configurations.
+    ```bash
+    cp .env.example .env
+    ```
+
+3.  **Seeder Configuration (Important):**
+    By default, the application is configured to generate 10 million records on startup. You can toggle this behavior in `src/main/resources/application.yml`:
+    ```yaml
+    app:
+      seeder:
+        enabled: true # Set to 'false' to disable data generation if data is already populated
+    ```
+
+4.  **Start the infrastructure:**
     This command will spin up Postgres, Elasticsearch, RabbitMQ, and the Application.
     ```bash
     docker-compose up -d --build
     ```
 
-3.  **Monitor Data Generation:**
-    The application will automatically start seeding 10 million records. You can follow the progress:
+5.  **Monitor Data Generation:**
+    If the seeder is enabled, the application will automatically start seeding 10 million records. You can follow the progress:
     ```bash
     docker logs -f info_cash_app | grep "Progress"
     ```
