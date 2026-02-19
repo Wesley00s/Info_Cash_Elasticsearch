@@ -1,0 +1,44 @@
+classDiagram
+    class Article {
+        -Long id
+        -String title
+        -String content
+        -Instant publishedAt
+        -Author author
+        -Category category
+        -Set~Asset~ assets
+    }
+
+    class Author {
+        -Long id
+        -String name
+        -String specialty
+    }
+
+    class Category {
+        -Long id
+        -String name
+    }
+
+    class Asset {
+        -Long id
+        -String ticker
+        -String companyName
+    }
+
+    class ArticleDocument {
+    <<IndexElasticsearch>>
+    -String id
+    -String title
+    -String content
+    -Instant publishedAt
+    -String authorName
+    -String categoryName
+    -Set~String~ assetTickers
+    }
+
+Article "*" --> "1" Author : has (ManyToOne)
+Article "*" --> "1" Category : belongs to (ManyToOne)
+Article "*" <--> "*" Asset : mentions (ManyToMany)
+
+Article ..> ArticleDocument : mapped to (Desnormalized)
