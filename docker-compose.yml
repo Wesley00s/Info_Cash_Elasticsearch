@@ -1,0 +1,95 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: always
+    shm_size: '1gb'
+    networks:
+      - info_cash_network
+    ports:
+      - '5432:5432'
+    env_file:
+      - .env
+    volumes:
+      - type: tmpfs
+        target: /dev/shm
+        tmpfs:
+          size: 134217728
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: info_cash:latest
+    networks:
+      - info_cash_network
+    build:
+      context: .
+    container_name: info_cash_app
+    restart: always
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    env_file:
+      - .env
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.2.3
+    container_name: info_cash_elastic
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    volumes:
+      - elastic_data:/usr/share/elasticsearch/data
+    networks:
+      - info_cash_network
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -s http://localhost:9200 >/dev/null || exit 1" ]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    restart: always
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:9.2.3
+    container_name: info_cash_kibana
+    env_file:
+      - .env
+    environment:
+      - SERVER_PUBLICBASEURL=http://localhost:5601
+      - TELEMETRY_ENABLED=false
+      - XPACK_SECURITYSOLUTION_ENABLED=false
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - info_cash_network
+    restart: always
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: info_cash_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - info_cash_network
+    restart: always
+
+networks:
+  info_cash_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  elastic_data:
